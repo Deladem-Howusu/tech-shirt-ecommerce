@@ -1,82 +1,44 @@
-import { useState } from "react";
-
 const SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
 
-export default function SizeFilter() {
-  const [selectedSizes, setSelectedSizes] = useState(["S", "M", "L"]);
-
-  const toggleSize = (size) => {
-    setSelectedSizes((prev) =>
-      prev.includes(size) ? prev.filter((s) => s !== size) : [...prev, size],
-    );
-  };
-
-  const resetSizes = () => {
-    setSelectedSizes([]);
-  };
-
+export default function SizeFilter({
+  selectedSizes = ["S", "M", "L"],
+  toggleSize = () => {},
+  resetSizes = () => {},
+}) {
   return (
-    <div className=" rounded-2xl bg-[#21212145] border border-gray-700 px-4 py-2 mt-2 shadow-md">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-1">
-        <h3 className="text-sm font-semibold text-gray-50">Shirt Size</h3>
+    <div className="rounded-3xl bg-[#161616] border border-white/10 px-4 py-4 shadow-lg shadow-black/30">
+      <div className="mb-3 flex items-center justify-between">
+        <h3 className="text-sm font-semibold text-slate-100">Shirt Size</h3>
         <button
           onClick={resetSizes}
-          className="text-xs text-gray-400 hover:text-black"
+          className="text-xs uppercase tracking-[0.25em] text-emerald-300 transition hover:text-emerald-200"
         >
           Reset
         </button>
       </div>
 
-      {/* Sizes list */}
-      <div className="space-y-2">
+      <div className="space-y-3">
         {SIZES.map((size) => {
           const checked = selectedSizes.includes(size);
-
           return (
-            <label
+            <button
+              type="button"
               key={size}
-              className="flex items-center justify-between cursor-pointer"
+              onClick={() => toggleSize(size)}
+              className={`flex w-full items-center justify-between rounded-2xl border px-3 py-3 text-sm transition ${
+                checked
+                  ? "border-emerald-500 bg-emerald-500/10 text-emerald-200"
+                  : "border-white/10 bg-slate-950 text-slate-300 hover:border-white/20"
+              }`}
             >
-              <div className="flex items-center gap-3">
-                <div className="flex font-semibold h-8 w-8 items-center justify-center rounded-full bg-gray-900 text-xs text-gray-400">
-                  {size}
-                </div>
-                <span className="text-xs text-gray-300">Size {size}</span>
-              </div>
-
-              {/* Checkbox */}
-              <div
-                className={`flex h-5 w-5 items-center justify-center rounded-md border transition ${
-                  checked
-                    ? "bg-violet-500 border-violet-500"
-                    : "border-gray-300"
-                }`}
-                onClick={() => toggleSize(size)}
-              >
-                {checked && (
-                  <svg
-                    className="h-3 w-3 text-white"
-                    viewBox="0 0 20 20"
-                    fill="currentColor"
-                  >
-                    <path
-                      fillRule="evenodd"
-                      d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                      clipRule="evenodd"
-                    />
-                  </svg>
-                )}
-              </div>
-            </label>
+              <span className="font-medium">{size}</span>
+              <span className="text-[11px] text-slate-400">
+                {checked ? "Selected" : "Tap to select"}
+              </span>
+            </button>
           );
         })}
       </div>
-
-      {/* More sizes */}
-      <button className="mt-3 text-xs text-violet-500 hover:underline">
-        More Sizes
-      </button>
     </div>
   );
 }

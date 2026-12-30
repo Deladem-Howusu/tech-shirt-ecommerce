@@ -1,101 +1,77 @@
-import { useState } from "react";
-
-export default function PriceRange() {
-  const MIN = 0;
-  const MAX = 1500;
-
-  const [minPrice, setMinPrice] = useState(20);
-  const [maxPrice, setMaxPrice] = useState(1130);
-
+export default function PriceRange({
+  minPrice = 0,
+  maxPrice = 1500,
+  onMinChange = () => {},
+  onMaxChange = () => {},
+  onReset = () => {},
+  min = 0,
+  max = 1500,
+}) {
   const handleMinChange = (e) => {
     const value = Math.min(Number(e.target.value), maxPrice - 50);
-    setMinPrice(value);
+    onMinChange(value);
   };
 
   const handleMaxChange = (e) => {
     const value = Math.max(Number(e.target.value), minPrice + 50);
-    setMaxPrice(value);
+    onMaxChange(value);
   };
 
-  const resetPrices = () => {
-    setMinPrice(20);
-    setMaxPrice(1130);
-  };
-
-  const minPercent = ((minPrice - MIN) / (MAX - MIN)) * 100;
-  const maxPercent = ((maxPrice - MIN) / (MAX - MIN)) * 100;
+  const minPercent = ((minPrice - min) / (max - min)) * 100;
+  const maxPercent = ((maxPrice - min) / (max - min)) * 100;
 
   return (
-    <div className="w-full rounded-2xl bg-[#21212145] border border-gray-700 px-4 py-2 shadow-md">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-2">
+    <div className="w-full rounded-3xl bg-[#161616] border border-white/10 px-4 py-4 shadow-lg shadow-black/30">
+      <div className="flex items-center justify-between mb-3">
         <div>
-          <h3 className="font-semibold text-sm text-gray-300 py-2">
-            Price Range
-          </h3>
-          <p className="text-xs text-gray-400">The average price is $300</p>
+          <h3 className="font-semibold text-sm text-slate-100">Price Range</h3>
+          <p className="text-xs text-slate-500">Adjust your preferred budget</p>
         </div>
         <button
-          onClick={resetPrices}
-          className="text-xs text-gray-400 hover:text-black"
+          onClick={onReset}
+          className="text-xs text-emerald-300 transition hover:text-emerald-200"
         >
           Reset
         </button>
       </div>
 
-      {/* Chart background */}
-      <div className="relative h-10 ">
-        <svg viewBox="0 0 300 80" className="absolute inset-0 w-full h-full">
-          <path
-            d="M0 60 L30 40 L60 50 L90 25 L120 45 L150 20 L180 35 L210 30 L240 45 L270 25 L300 40 L300 80 L0 80 Z"
-            fill="#4c1d95"
-          />
-        </svg>
-      </div>
-
-      {/* Slider */}
       <div className="relative h-10">
-        {/* Track */}
-        <div className="absolute top-1/2 h-1 w-full -translate-y-1/2 rounded bg-gray-200" />
+        <div className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-slate-800" />
         <div
-          className="absolute top-1/2 h-1 -translate-y-1/2 rounded bg-violet-500"
+          className="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-emerald-500"
           style={{
             left: `${minPercent}%`,
-            width: `${maxPercent - minPercent}%`,
+            width: `${Math.max(maxPercent - minPercent, 0)}%`,
           }}
         />
 
-        {/* Min input */}
         <input
           type="range"
-          min={MIN}
-          max={MAX}
+          min={min}
+          max={max}
           value={minPrice}
           onChange={handleMinChange}
-          className="absolute w-full pointer-events-none appearance-none bg-transparent"
+          className="absolute inset-0 w-full h-full appearance-none bg-transparent pointer-events-auto"
+          aria-label="Minimum price"
         />
-
-        {/* Max input */}
         <input
           type="range"
-          min={MIN}
-          max={MAX}
+          min={min}
+          max={max}
           value={maxPrice}
           onChange={handleMaxChange}
-          className="absolute w-full pointer-events-none appearance-none bg-transparent"
+          className="absolute inset-0 w-full h-full appearance-none bg-transparent pointer-events-auto"
+          aria-label="Maximum price"
         />
 
-        {/* Min label */}
         <div
-          className="absolute -top-6 -translate-x-1/2 rounded-full bg-gray-500 px-2 py-0.5 text-xs text-white"
+          className="absolute -top-7 left-0 -translate-x-1/2 rounded-full bg-slate-800 px-2 py-1 text-[11px] text-slate-200 shadow-lg shadow-black/30"
           style={{ left: `${minPercent}%` }}
         >
           ${minPrice}
         </div>
-
-        {/* Max label */}
         <div
-          className="absolute -top-6 -translate-x-1/2 rounded-full bg-gray-500 px-2 py-0.5 text-xs text-white"
+          className="absolute -top-7 right-0 -translate-x-1/2 rounded-full bg-slate-800 px-2 py-1 text-[11px] text-slate-200 shadow-lg shadow-black/30"
           style={{ left: `${maxPercent}%` }}
         >
           ${maxPrice}
