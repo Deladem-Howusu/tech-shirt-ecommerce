@@ -33,7 +33,7 @@ const Footer = () => {
   };
 
   return (
-    <footer className="relative bg-slate-900 text-white overflow-hidden">
+    <footer className="relative bg-[#14201a] text-white overflow-hidden">
       {/* Background decoration */}
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_bottom_left,_rgba(34,197,94,0.1),_transparent_50%)] pointer-events-none" />
       <div className="absolute top-0 left-1/4 w-64 h-64 bg-emerald-500/5 rounded-full blur-3xl" />
@@ -142,7 +142,7 @@ const Footer = () => {
           </div>
 
           {/* Newsletter section */}
-          <div className="mt-16 pt-12 border-t border-slate-800">
+          <div className="mt-16 pt-12 border-t border-white/10">
             <div className="max-w-md mx-auto lg:mx-0">
               <h4 className="font-poppins font-semibold text-white text-lg mb-3">
                 Stay Updated
@@ -155,7 +155,7 @@ const Footer = () => {
                 <input
                   type="email"
                   placeholder="Enter your email"
-                  className="flex-1 px-4 py-3 bg-slate-800/50 border border-slate-700 rounded-xl text-white font-figtree text-caption placeholder-slate-500 focus:outline-none focus:border-emerald-400 focus:bg-slate-800/80 transition duration-300"
+                  className="flex-1 px-4 py-3 bg-white/5 border border-white/15 rounded-xl text-white font-figtree text-caption placeholder-slate-500 focus:outline-none focus:border-emerald-400 focus:bg-slate-800/80 transition duration-300"
                 />
                 <button className="px-6 py-3 bg-emerald-500 hover:bg-emerald-400 text-white rounded-xl font-poppins font-semibold transition duration-300 shadow-lg shadow-emerald-500/25 hover:-translate-y-0.5 active:scale-95">
                   Subscribe
@@ -166,7 +166,7 @@ const Footer = () => {
         </div>
 
         {/* Social links and bottom bar */}
-        <div className="border-t border-slate-800/50 bg-slate-950/50">
+        <div className="border-t border-white/10 bg-black/20">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
             <div className="flex flex-col md:flex-row justify-between items-center gap-6">
               {/* Social links */}

@@ -1,4 +1,10 @@
-import { createContext, useContext, useReducer, useCallback } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useReducer,
+} from "react";
 
 const CartContext = createContext();
 
@@ -7,22 +13,38 @@ const initialState = {
   total: 0,
 };
 
+const STORAGE_KEY = "campus-tees:cart";
+
+function loadCart() {
+  try {
+    const items = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (Array.isArray(items)) {
+      return {
+        items,
+        total: items.reduce((sum, item) => sum + item.price * item.quantity, 0),
+      };
+    }
+  } catch {
+    // Unreadable data is treated as an empty cart.
+  }
+  return initialState;
+}
+
+// A line is one shirt in one color and size.
+const sameLine = (a, b) =>
+  a.id === b.id && a.color === b.color && a.size === b.size;
+
 function cartReducer(state, action) {
   switch (action.type) {
     case "ADD_TO_CART": {
-      const existingItem = state.items.find(
-        (item) =>
-          item.id === action.payload.id &&
-          item.color === action.payload.color &&
-          item.size === action.payload.size,
+      const existingItem = state.items.find((item) =>
+        sameLine(item, action.payload),
       );
 
       let newItems;
       if (existingItem) {
         newItems = state.items.map((item) =>
-          item.id === action.payload.id &&
-          item.color === action.payload.color &&
-          item.size === action.payload.size
+          sameLine(item, action.payload)
             ? { ...item, quantity: item.quantity + action.payload.quantity }
             : item,
         );
@@ -40,9 +62,9 @@ function cartReducer(state, action) {
       };
     }
 
-    case "REMOVE_FROM_CART":
+    case "REMOVE_FROM_CART": {
       const filteredItems = state.items.filter(
-        (item) => item.id !== action.payload,
+        (item) => !sameLine(item, action.payload),
       );
       return {
         ...state,
@@ -52,10 +74,11 @@ function cartReducer(state, action) {
           0,
         ),
       };
+    }
 
     case "UPDATE_QUANTITY": {
       const updatedItems = state.items.map((item) =>
-        item.id === action.payload.id
+        sameLine(item, action.payload.line)
           ? { ...item, quantity: Math.max(1, action.payload.quantity) }
           : item,
       );
@@ -78,7 +101,15 @@ function cartReducer(state, action) {
 }
 
 export function CartProvider({ children }) {
-  const [state, dispatch] = useReducer(cartReducer, initialState);
+  const [state, dispatch] = useReducer(cartReducer, null, loadCart);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.items));
+    } catch {
+      // Storage is full or blocked: the cart still works until the page closes.
+    }
+  }, [state.items]);
 
   const addToCart = useCallback((product) => {
     dispatch({
@@ -87,17 +118,17 @@ export function CartProvider({ children }) {
     });
   }, []);
 
-  const removeFromCart = useCallback((id) => {
+  const removeFromCart = useCallback((line) => {
     dispatch({
       type: "REMOVE_FROM_CART",
-      payload: id,
+      payload: line,
     });
   }, []);
 
-  const updateQuantity = useCallback((id, quantity) => {
+  const updateQuantity = useCallback((line, quantity) => {
     dispatch({
       type: "UPDATE_QUANTITY",
-      payload: { id, quantity },
+      payload: { line, quantity },
     });
   }, []);
 

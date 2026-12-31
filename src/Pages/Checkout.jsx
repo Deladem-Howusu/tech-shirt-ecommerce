@@ -1,456 +1,257 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { useCart } from "../context/CartContext";
 import { ArrowLeft, Loader } from "lucide-react";
+import { useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import "../home.css";
+import "../my-pages.css";
+import EmptyRail from "../Component/EmptyRail";
+import OrderSummary from "../Component/OrderSummary";
+import SummaryItems from "../Component/SummaryItems";
+import { useCart } from "../context/CartContext";
+import { money } from "../utils/shop";
+
+const NETWORKS = ["MTN Mobile Money", "Vodafone Cash", "AirtelTigo Money"];
+
+const isPhone = (value) => value.length === 10;
+
+const FIELDS = {
+  firstName: {
+    label: "First name",
+    autoComplete: "given-name",
+    half: true,
+    error: "Enter your first name",
+  },
+  lastName: {
+    label: "Last name",
+    autoComplete: "family-name",
+    half: true,
+    error: "Enter your last name",
+  },
+  email: {
+    label: "Email",
+    type: "email",
+    autoComplete: "email",
+    valid: (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value),
+    error: "Enter an email like name@example.com",
+  },
+  phone: {
+    label: "Phone number",
+    type: "tel",
+    autoComplete: "tel-national",
+    placeholder: "0241234567",
+    valid: isPhone,
+    error: "Enter a 10-digit phone number",
+  },
+  address: {
+    label: "Hall or street address",
+    autoComplete: "street-address",
+    error: "Enter where we should deliver",
+  },
+  city: {
+    label: "City or town",
+    autoComplete: "address-level2",
+    error: "Enter your city or town",
+  },
+  mobileMoneyNumber: {
+    label: "Mobile money number",
+    type: "tel",
+    placeholder: "0241234567",
+    valid: isPhone,
+    error: "Enter a 10-digit mobile money number",
+  },
+};
+
+const DELIVERY = Object.keys(FIELDS).filter(
+  (name) => name !== "mobileMoneyNumber",
+);
+
+const EMPTY = Object.fromEntries(Object.keys(FIELDS).map((name) => [name, ""]));
+
+function findErrors(values) {
+  return Object.fromEntries(
+    Object.entries(FIELDS)
+      .filter(([name, { valid = Boolean }]) => !valid(values[name].trim()))
+      .map(([name, { error }]) => [name, error]),
+  );
+}
+
+function Field({ name, value, error, onChange }) {
+  const { label, half, type = "text", autoComplete, placeholder } = FIELDS[name];
+  return (
+    <div className={half ? "field is-half" : "field"}>
+      <label htmlFor={name}>{label}</label>
+      <input
+        id={name}
+        name={name}
+        type={type}
+        value={value}
+        placeholder={placeholder}
+        autoComplete={autoComplete}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? `${name}-error` : undefined}
+        onChange={(event) =>
+          onChange(
+            name,
+            type === "tel"
+              ? event.target.value.replace(/\D/g, "").slice(0, 10)
+              : event.target.value,
+          )
+        }
+      />
+      {error && <p id={`${name}-error`}>{error}</p>}
+    </div>
+  );
+}
 
 export default function Checkout() {
   const navigate = useNavigate();
   const { items, total, clearCart } = useCart();
-  const [isLoading, setIsLoading] = useState(false);
-  const [orderPlaced, setOrderPlaced] = useState(false);
-
-  const [formData, setFormData] = useState({
-    firstName: "",
-    lastName: "",
-    email: "",
-    phone: "",
-    address: "",
-    city: "",
-    // state: "",
-    // zipCode: "",
-
-    paymentMethod: "mobileMoney",
-    paymentNetwork: "MTN Mobile Money",
-    mobileMoneyNumber: "",
-    //cardName: "",
-    // cardNumber: "",
-    // expiryDate: "",
-    // cvv: "",
-  });
-
+  const formRef = useRef(null);
+  const [values, setValues] = useState(EMPTY);
+  const [network, setNetwork] = useState(NETWORKS[0]);
   const [errors, setErrors] = useState({});
+  const [placing, setPlacing] = useState(false);
+  const [failed, setFailed] = useState(false);
 
-  const validateForm = () => {
-    const newErrors = {};
-
-    if (!formData.firstName.trim()) newErrors.firstName = "First name required";
-    if (!formData.lastName.trim()) newErrors.lastName = "Last name required";
-    if (!formData.email.trim()) newErrors.email = "Email required";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email))
-      newErrors.email = "Invalid email";
-    if (!formData.phone.trim()) newErrors.phone = "Phone required";
-    if (!formData.address.trim()) newErrors.address = "Address required";
-    if (!formData.city.trim()) newErrors.city = "City required";
-    if (!formData.state.trim()) newErrors.state = "State required";
-    if (!formData.zipCode.trim()) newErrors.zipCode = "Zip code required";
-
-    if (formData.paymentMethod === "mobileMoney") {
-      if (!formData.mobileMoneyNumber.trim())
-        newErrors.mobileMoneyNumber = "Mobile money number required";
-      if (formData.mobileMoneyNumber.replace(/\D/g, "").length !== 10)
-        newErrors.mobileMoneyNumber = "Enter a valid 10-digit Ghana number";
-    } else {
-      if (!formData.cardName.trim())
-        newErrors.cardName = "Cardholder name required";
-      if (formData.cardNumber.replace(/\s/g, "").length !== 16)
-        newErrors.cardNumber = "Invalid card number";
-      if (!formData.expiryDate.match(/^\d{2}\/\d{2}$/))
-        newErrors.expiryDate = "Use MM/YY format";
-      if (!formData.cvv.match(/^\d{3}$/)) newErrors.cvv = "Invalid CVV";
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+  const change = (name, value) => {
+    setValues((current) => ({ ...current, [name]: value }));
+    setErrors((current) => ({ ...current, [name]: undefined }));
   };
 
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    let formattedValue = value;
-
-    // if (name === "cardNumber") {
-    //   formattedValue = value
-    //     .replace(/\s/g, "")
-    //     .replace(/(\d{4})/g, "$1 ")
-    //     .trim();
-    // }
-
-    // if (name === "expiryDate") {
-    //   formattedValue = value
-    //     .replace(/\D/g, "")
-    //     .slice(0, 4)
-    //     .replace(/(\d{2})(\d{2})/, "$1/$2");
-    // }
-
-    // if (name === "cvv") {
-    //   formattedValue = value.replace(/\D/g, "").slice(0, 3);
-    // }
-
-    if (name === "phone" || name === "mobileMoneyNumber") {
-      formattedValue = value.replace(/\D/g, "").slice(0, 10);
+  const placeOrder = async (event) => {
+    event.preventDefault();
+    const found = findErrors(values);
+    setErrors(found);
+    const [first] = Object.keys(found);
+    if (first) {
+      formRef.current.elements[first].focus();
+      return;
     }
 
-    setFormData((prev) => ({
-      ...prev,
-      [name]: formattedValue,
-    }));
+    setPlacing(true);
+    setFailed(false);
+    // Stands in for the payment request until there is a back end.
+    await new Promise((resolve) => setTimeout(resolve, 1200));
 
-    if (errors[name]) {
-      setErrors((prev) => ({
-        ...prev,
-        [name]: "",
-      }));
-    }
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
-    if (!validateForm()) return;
-
-    setIsLoading(true);
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 2000));
-
-    setIsLoading(false);
-    setOrderPlaced(true);
-
-    // Store order data in localStorage
     const order = {
-      id: Math.random().toString(36).substr(2, 9).toUpperCase(),
-      date: new Date().toLocaleDateString(),
-      total: total,
-      items: items,
+      id: Math.random().toString(36).slice(2, 11).toUpperCase(),
+      date: new Date().toLocaleDateString("en-GB", { dateStyle: "long" }),
+      total,
+      items,
       payment: {
-        method:
-          formData.paymentMethod === "mobileMoney"
-            ? "Ghana Mobile Money"
-            : "Card",
-        network: formData.paymentNetwork,
-        mobileMoneyNumber: formData.mobileMoneyNumber,
+        method: "Ghana Mobile Money",
+        network,
+        mobileMoneyNumber: values.mobileMoneyNumber,
       },
       customer: {
-        name: `${formData.firstName} ${formData.lastName}`,
-        email: formData.email,
-        address: `${formData.address}, ${formData.city}, ${formData.state} ${formData.zipCode}`,
+        name: `${values.firstName.trim()} ${values.lastName.trim()}`,
+        email: values.email.trim(),
+        phone: values.phone,
+        address: `${values.address.trim()}, ${values.city.trim()}`,
       },
     };
 
-    const existingOrders = JSON.parse(localStorage.getItem("orders") || "[]");
-    localStorage.setItem("orders", JSON.stringify([...existingOrders, order]));
-
+    try {
+      const saved = JSON.parse(localStorage.getItem("orders") || "[]");
+      localStorage.setItem("orders", JSON.stringify([...saved, order]));
+    } catch {
+      setPlacing(false);
+      setFailed(true);
+      return;
+    }
+    navigate("/dashboard/order-confirmation", {
+      state: { order },
+      replace: true,
+    });
     clearCart();
-
-    // Redirect to confirmation page
-    setTimeout(() => {
-      navigate("/dashboard/order-confirmation", { state: { order } });
-    }, 1500);
   };
 
-  if (items.length === 0 && !orderPlaced) {
-    return (
-      <div className="min-h-screen bg-slate-950 px-4 py-16 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-2xl text-center">
-          <h1 className="text-3xl font-bold text-white mb-4">Cart Empty</h1>
-          <p className="text-slate-400 mb-8">
-            Add items to your cart before checking out.
-          </p>
-          <button
-            onClick={() => navigate("/dashboard")}
-            className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-6 py-3 font-semibold text-slate-950 hover:bg-emerald-400"
-          >
-            <ArrowLeft size={18} />
-            Back to Shop
-          </button>
-        </div>
-      </div>
-    );
-  }
+  const field = (name) => (
+    <Field
+      key={name}
+      name={name}
+      value={values[name]}
+      error={errors[name]}
+      onChange={change}
+    />
+  );
 
   return (
-    <div className="min-h-screen bg-slate-950 px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl">
-        {/* Back Button */}
-        <button
-          onClick={() => navigate("/dashboard/cart")}
-          className="mb-8 inline-flex items-center gap-2 text-slate-400 transition hover:text-emerald-400"
-        >
-          <ArrowLeft size={20} />
-          <span className="font-medium">Back to Cart</span>
-        </button>
+    <section className="my-page">
+      <div className="home-wrap">
+        <Link to="/dashboard/cart" className="back-link">
+          <ArrowLeft size={18} />
+          Cart
+        </Link>
+        <header className="my-head">
+          <h1>Checkout</h1>
+        </header>
 
-        <div className="grid gap-8 lg:grid-cols-3">
-          {/* Checkout Form */}
-          <div className="lg:col-span-2">
-            <div className="rounded-3xl border border-white/10 bg-slate-900/80 p-8 shadow-2xl shadow-black/20">
-              <h1 className="text-2xl font-bold text-white mb-8">Checkout</h1>
+        {items.length === 0 && !placing ? (
+          <EmptyRail
+            title="Nothing to check out"
+            text="Add a shirt to your cart first."
+          />
+        ) : (
+          <div className="cart-layout">
+            <form
+              ref={formRef}
+              onSubmit={placeOrder}
+              noValidate
+              className="checkout-form"
+            >
+              <h2>Delivery</h2>
+              <div className="fields">{DELIVERY.map(field)}</div>
 
-              <form onSubmit={handleSubmit} className="space-y-8">
-                {/* Shipping Information */}
-                <div>
-                  <h2 className="text-lg font-semibold text-white mb-4">
-                    Shipping Information
-                  </h2>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    {[
-                      { name: "firstName", label: "First Name" },
-                      { name: "lastName", label: "Last Name" },
-                    ].map((field) => (
-                      <div key={field.name}>
-                        <label className="block text-sm font-medium text-slate-300 mb-2">
-                          {field.label}
-                        </label>
-                        <input
-                          type="text"
-                          name={field.name}
-                          value={formData[field.name]}
-                          onChange={handleInputChange}
-                          className={`w-full rounded-lg border px-4 py-3 bg-slate-950/50 text-white transition focus:outline-none ${
-                            errors[field.name]
-                              ? "border-red-500 focus:border-red-400"
-                              : "border-white/10 focus:border-emerald-500"
-                          }`}
-                          placeholder={field.label}
-                        />
-                        {errors[field.name] && (
-                          <p className="text-sm text-red-400 mt-1">
-                            {errors[field.name]}
-                          </p>
-                        )}
-                      </div>
-                    ))}
-
-                    {[
-                      { name: "email", label: "Email", type: "email" },
-                      { name: "phone", label: "Phone Number", type: "tel" },
-                    ].map((field) => (
-                      <div key={field.name} className="sm:col-span-2">
-                        <label className="block text-sm font-medium text-slate-300 mb-2">
-                          {field.label}
-                        </label>
-                        <input
-                          type={field.type}
-                          name={field.name}
-                          value={formData[field.name]}
-                          onChange={handleInputChange}
-                          className={`w-full rounded-lg border px-4 py-3 bg-slate-950/50 text-white transition focus:outline-none ${
-                            errors[field.name]
-                              ? "border-red-500 focus:border-red-400"
-                              : "border-white/10 focus:border-emerald-500"
-                          }`}
-                          placeholder={field.label}
-                        />
-                        {errors[field.name] && (
-                          <p className="text-sm text-red-400 mt-1">
-                            {errors[field.name]}
-                          </p>
-                        )}
-                      </div>
-                    ))}
-
-                    <div className="sm:col-span-2">
-                      <label className="block text-sm font-medium text-slate-300 mb-2">
-                        Address
-                      </label>
-                      <input
-                        type="text"
-                        name="address"
-                        value={formData.address}
-                        onChange={handleInputChange}
-                        className={`w-full rounded-lg border px-4 py-3 bg-slate-950/50 text-white transition focus:outline-none ${
-                          errors.address
-                            ? "border-red-500 focus:border-red-400"
-                            : "border-white/10 focus:border-emerald-500"
-                        }`}
-                        placeholder="Street address"
-                      />
-                      {errors.address && (
-                        <p className="text-sm text-red-400 mt-1">
-                          {errors.address}
-                        </p>
-                      )}
-                    </div>
-
-                    {/* {[
-                      { name: "city", label: "City" },
-                      { name: "state", label: "State/Region" },
-                      { name: "zipCode", label: "Zip Code" },
-                    ].map((field) => (
-                      <div key={field.name}>
-                        <label className="block text-sm font-medium text-slate-300 mb-2">
-                          {field.label}
-                        </label>
-                        <input
-                          type="text"
-                          name={field.name}
-                          value={formData[field.name]}
-                          onChange={handleInputChange}
-                          className={`w-full rounded-lg border px-4 py-3 bg-slate-950/50 text-white transition focus:outline-none ${
-                            errors[field.name]
-                              ? "border-red-500 focus:border-red-400"
-                              : "border-white/10 focus:border-emerald-500"
-                          }`}
-                          placeholder={field.label}
-                        />
-                        {errors[field.name] && (
-                          <p className="text-sm text-red-400 mt-1">
-                            {errors[field.name]}
-                          </p>
-                        )}
-                      </div>
-                    ))} */}
-                  </div>
-                </div>
-
-                {/* Payment Information */}
-                <div className="border-t border-white/10 pt-8">
-                  <h2 className="text-lg font-semibold text-white mb-4">
-                    Payment Information
-                  </h2>
-                  <div className="space-y-4">
-                    <div className="rounded-3xl border border-white/10 bg-slate-950/70 p-4">
-                      <p className="text-sm text-slate-300 mb-4">
-                        Choose your Ghana mobile money network for payout.
-                        Paystack integration will be added later.
-                      </p>
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        {[
-                          "MTN Mobile Money",
-                          "Vodafone Cash",
-                          "AirtelTigo Money",
-                        ].map((network) => (
-                          <button
-                            key={network}
-                            type="button"
-                            onClick={() =>
-                              setFormData((prev) => ({
-                                ...prev,
-                                paymentMethod: "mobileMoney",
-                                paymentNetwork: network,
-                              }))
-                            }
-                            className={`rounded-2xl border px-4 py-3 text-sm font-medium text-left transition w-full ${
-                              formData.paymentNetwork === network
-                                ? "border-emerald-500 bg-emerald-500/10 text-white"
-                                : "border-white/10 bg-slate-950/50 text-slate-300 hover:border-emerald-500/30"
-                            }`}
-                          >
-                            {network}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-slate-300 mb-2">
-                        Mobile Money Number
-                      </label>
-                      <input
-                        type="tel"
-                        name="mobileMoneyNumber"
-                        value={formData.mobileMoneyNumber}
-                        onChange={handleInputChange}
-                        maxLength={10}
-                        className={`w-full rounded-lg border px-4 py-3 bg-slate-950/50 text-white transition focus:outline-none ${
-                          errors.mobileMoneyNumber
-                            ? "border-red-500 focus:border-red-400"
-                            : "border-white/10 focus:border-emerald-500"
-                        }`}
-                        placeholder="024XXXXXXXX"
-                      />
-                      {errors.mobileMoneyNumber && (
-                        <p className="text-sm text-red-400 mt-1">
-                          {errors.mobileMoneyNumber}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="rounded-3xl bg-slate-950/80 p-4 border border-white/10">
-                      <p className="text-sm text-slate-300">
-                        For now, this checkout simulates payout via Ghana mobile
-                        money. Actual Paystack integration will be added later.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Submit Button */}
-                <button
-                  type="submit"
-                  disabled={isLoading}
-                  className="w-full rounded-full bg-emerald-500 px-8 py-4 text-lg font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                >
-                  {isLoading ? (
-                    <>
-                      <Loader size={20} className="animate-spin" />
-                      Processing...
-                    </>
-                  ) : (
-                    `Place Order - GH₵ ${total.toFixed(2)}`
-                  )}
-                </button>
-              </form>
-            </div>
-          </div>
-
-          {/* Order Summary */}
-          <div className="lg:col-span-1">
-            <div className="rounded-3xl border border-white/10 bg-slate-900/80 p-6 shadow-2xl shadow-black/20 sticky top-8">
-              <h2 className="text-lg font-semibold text-white mb-6">
-                Order Summary
-              </h2>
-
-              <div className="space-y-4 mb-6 max-h-96 overflow-y-auto">
-                {items.map((item) => (
-                  <div
-                    key={`${item.id}-${item.color}-${item.size}`}
-                    className="flex justify-between text-sm border-b border-white/5 pb-4"
-                  >
-                    <div>
-                      <p className="text-white font-medium">{item.name}</p>
-                      <p className="text-xs text-slate-400">
-                        {item.color} - {item.size}
-                      </p>
-                      <p className="text-xs text-slate-400">
-                        Qty: {item.quantity}
-                      </p>
-                    </div>
-                    <p className="text-emerald-300 font-semibold">
-                      GH₵ {(item.price * item.quantity).toFixed(2)}
-                    </p>
-                  </div>
+              <h2>Payment</h2>
+              <fieldset className="networks">
+                <legend>Mobile money network</legend>
+                {NETWORKS.map((name) => (
+                  <label key={name}>
+                    <input
+                      type="radio"
+                      name="network"
+                      checked={network === name}
+                      onChange={() => setNetwork(name)}
+                    />
+                    <span>{name}</span>
+                  </label>
                 ))}
-              </div>
+              </fieldset>
+              <div className="fields">{field("mobileMoneyNumber")}</div>
+              <p className="sample-note">
+                This is a test checkout. No money will be taken from your
+                account.
+              </p>
 
-              <div className="border-t border-white/10 pt-4 space-y-3">
-                <div className="flex justify-between text-slate-400">
-                  <span>Subtotal</span>
-                  <span>GH₵ {total.toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between text-slate-400">
-                  <span>Shipping</span>
-                  <span>GH₵ 0.00</span>
-                </div>
-                <div className="flex justify-between text-slate-400">
-                  <span>Tax</span>
-                  <span>GH₵ 0.00</span>
-                </div>
-                <div className="border-t border-white/10 pt-3 flex justify-between text-white font-semibold text-lg">
-                  <span>Total</span>
-                  <span className="text-emerald-400">
-                    GH₵ {total.toFixed(2)}
-                  </span>
-                </div>
-              </div>
-
-              <div className="mt-6 p-4 rounded-lg bg-slate-950/50 border border-white/5">
-                <p className="text-xs text-slate-400">
-                  Secure payment powered by PayStack
+              {failed && (
+                <p role="alert" className="form-error">
+                  We couldn't save your order because this browser's storage is
+                  full or blocked. Your cart is unchanged.
                 </p>
-              </div>
-            </div>
+              )}
+              <button
+                type="submit"
+                disabled={placing}
+                className="home-button is-ink"
+              >
+                {placing ? (
+                  <>
+                    <Loader size={18} className="animate-spin" />
+                    Placing order
+                  </>
+                ) : (
+                  `Place order, ${money(total)}`
+                )}
+              </button>
+            </form>
+
+            <OrderSummary
+              total={total}
+              before={<SummaryItems items={items} />}
+            />
           </div>
-        </div>
+        )}
       </div>
-    </div>
+    </section>
   );
 }

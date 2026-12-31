@@ -1,3 +1,4 @@
+import "../home.css";
 import Navbar from "../Component/Navbar";
 import Hero from "../Component/Hero";
 import Categories from "../Component/Categories";
@@ -8,15 +9,18 @@ import Footer from "../Component/Footer";
 
 function Landingpage() {
   return (
-    <>
+    <div className="home">
       <Navbar />
       <Hero />
-      <Categories />
-      <Unisex />
+      {/* Wrapped together so the department bar stops sticking after the shelves. */}
+      <div>
+        <Categories />
+        <Unisex />
+      </div>
       <DesignYourOwn />
       <About />
       <Footer />
-    </>
+    </div>
   );
 }
 

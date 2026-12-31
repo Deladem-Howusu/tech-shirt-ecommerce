@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import TopSidebar from "./Sidebar";
 import { useState } from "react";
 import { useCart } from "../context/CartContext";
+import { useFavorites } from "../hooks/useFavorites";
 
 const navButtons = [
   { name: "Orders", icon: Package, href: "orders" },
@@ -21,15 +22,17 @@ function ShopNavbar() {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const { itemCount } = useCart();
+  const { favorites } = useFavorites();
+  const counts = { Cart: itemCount, Favorite: favorites.length };
 
   return (
     <>
-      <nav className="sticky shop top-0 z-50 bg-[#0c0c0c] px-4 py-3 shadow-sm backdrop-blur-xl">
+      <nav className="sticky shop top-0 z-50 bg-[#14201a] px-4 py-3 shadow-sm">
         <div className="flex  gap-4 items-center justify-between">
           <div className="">
             <h1
               onClick={() => navigate("/")}
-              className="cursor-pointer text-lg font-bold text-pink-500 sm:text-xl"
+              className="cursor-pointer text-lg font-bold text-emerald-400 sm:text-xl"
             >
               CampusTees
             </h1>
@@ -51,7 +54,7 @@ function ShopNavbar() {
               <li key={item.name}>
                 <button
                   onClick={() => navigate(item.href)}
-                  className="transition hover:text-pink-500"
+                  className="transition hover:text-emerald-400"
                 >
                   {item.name}
                 </button>
@@ -66,6 +69,7 @@ function ShopNavbar() {
                 <div key={name} className="relative">
                   <button
                     onClick={() => navigate(href)}
+                    aria-label={name}
                     className="flex items-center gap-2 rounded-xl px-3 py-2 transition hover:bg-gray-400/20"
                   >
                     <Icon className="h-5 w-5 text-gray-100" />
@@ -73,9 +77,9 @@ function ShopNavbar() {
                       {name}
                     </span>
                   </button>
-                  {name === "Cart" && itemCount > 0 && (
+                  {counts[name] > 0 && (
                     <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-xs font-bold text-white">
-                      {itemCount}
+                      {counts[name]}
                     </span>
                   )}
                 </div>

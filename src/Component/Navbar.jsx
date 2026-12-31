@@ -4,9 +4,9 @@ import TopSidebar from "./Sidebar";
 import { useState } from "react";
 
 const navButtons = [
-  { name: "Orders", icon: Package, href: "dashboard/orders" },
-  { name: "Favorite", icon: Heart, href: "dashboard/favorites" },
-  { name: "Cart", icon: ShoppingBag, href: "dashboard/cart" },
+  { name: "Orders", icon: Package, href: "/dashboard/orders" },
+  { name: "Favorite", icon: Heart, href: "/dashboard/favorites" },
+  { name: "Cart", icon: ShoppingBag, href: "/dashboard/cart" },
 ];
 
 const navList = [
@@ -22,7 +22,7 @@ function Navbar() {
 
   return (
     <>
-      <nav className="sticky top-0 z-50 bg-slate-900/95 backdrop-blur-xl border-b border-white/10 px-4 py-4 shadow-sm">
+      <nav className="sticky top-0 z-50 bg-[#14201a] border-b border-white/10 px-4 py-4 shadow-sm">
         <div className="container mx-auto flex items-center justify-between gap-4">
           {/* Left: Logo */}
           <div className="flex items-center gap-3">

@@ -34,7 +34,7 @@ function App() {
           <Route path="product/:id" element={<ProductDetail />} />
         </Route>
 
-        <Route path="*" element={<NotFound color="gray-900" />} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </CartProvider>
   );

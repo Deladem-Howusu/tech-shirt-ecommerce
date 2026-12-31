@@ -1,121 +1,103 @@
-import React, { useState, useEffect } from "react";
-import { Oval } from "react-loader-spinner";
-import { favoritesData } from "../data/products";
-import { X, ShoppingBag, ArrowRight } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { Check, ShoppingBag } from "lucide-react";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import "../home.css";
+import "../my-pages.css";
+import EmptyRail from "../Component/EmptyRail";
+import HeartButton from "../Component/HeartButton";
+import SizePicker from "../Component/SizePicker";
+import { useCart } from "../context/CartContext";
+import { picturedColor, products } from "../data/products";
+import { useFavorites } from "../hooks/useFavorites";
+import { imageUrl, money } from "../utils/shop";
 
-export default function Favorite() {
-  const [favorites, setFavorites] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const navigate = useNavigate();
+function FavoriteCard({ product }) {
+  const { addToCart } = useCart();
+  const [size, setSize] = useState("M");
+  const [addedSize, setAddedSize] = useState(null);
+  const added = addedSize === size;
 
-  useEffect(() => {
-    setTimeout(() => {
-      setFavorites(favoritesData);
-      setLoading(false);
-    }, 500);
-  }, []);
-
-  const removeFavorite = (id) => {
-    const updated = favorites.filter((item) => item.id !== id);
-    setFavorites(updated);
+  const add = () => {
+    addToCart({
+      id: product.id,
+      name: product.name,
+      price: product.price,
+      image: product.image,
+      quantity: 1,
+      color: picturedColor(product),
+      size,
+    });
+    setAddedSize(size);
   };
 
-  if (loading)
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-950 px-4 py-10 sm:px-6 lg:px-8">
-        <div className="rounded-3xl bg-slate-900/80 p-10 shadow-2xl shadow-black/20 backdrop-blur-xl">
-          <Oval height={40} width={40} color="#34d399" ariaLabel="loading" />
-        </div>
-      </div>
-    );
+  return (
+    <li className="shirt-card">
+      <Link to={`/dashboard/product/${product.id}`}>
+        <img
+          src={imageUrl(product.image)}
+          alt={`${product.name} T-shirt`}
+          loading="lazy"
+          className="favorite-image"
+        />
+        <span className="shirt-card-top">
+          <span className="shirt-card-name">{product.name}</span>
+          <span className="shirt-card-price">{money(product.price)}</span>
+        </span>
+      </Link>
+      <HeartButton product={product} />
+
+      <SizePicker
+        name={`size-${product.id}`}
+        legend={`Size for ${product.name}`}
+        sizes={product.sizes}
+        value={size}
+        onChange={setSize}
+      />
+
+      {added ? (
+        <Link to="/dashboard/cart" className="home-button is-line">
+          <Check size={18} />
+          Added, view cart
+        </Link>
+      ) : (
+        <button type="button" onClick={add} className="home-button is-ink">
+          <ShoppingBag size={18} />
+          Add to cart
+        </button>
+      )}
+    </li>
+  );
+}
+
+export default function Favorite() {
+  const { favorites } = useFavorites();
+  const saved = favorites
+    .map((id) => products.find((product) => product.id === id))
+    .filter(Boolean);
 
   return (
-    <section className="min-h-screen bg-slate-950 px-4 py-10 sm:px-6 lg:px-8 text-slate-200">
-      <div className="mx-auto max-w-7xl space-y-8">
-        <div className="rounded-4xl border border-white/10 bg-slate-900/70 p-8 shadow-2xl shadow-black/20 backdrop-blur-xl animate-fade-in-up">
-          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-            <div>
-              <p className="text-accent text-emerald-400">Favorites</p>
-              <h1 className="text-2xl  pt-3    text-white">
-                Your top picks in one place
-              </h1>
-            </div>
-            <div className="rounded-3xl bg-slate-800/80 px-5 py-3 text-slate-300 shadow-inner shadow-slate-900/20">
-              <p className="text-caption uppercase tracking-[0.18em] text-slate-400">
-                Saved items
-              </p>
-              <p className="mt-2 text-2xl font-semibold text-white">
-                {favorites.length}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {favorites.length === 0 ? (
-          <div className="rounded-4xl border border-white/10 bg-slate-900/80 p-12 text-center shadow-2xl shadow-black/20 animate-fade-in-up">
-            <p className="text-slate-400 text-body-lg">
-              No favorites yet. Save your favorite tees to find them faster
-              later.
+    <section className="my-page">
+      <div className="home-wrap">
+        <header className="my-head">
+          <h1>Favorites</h1>
+          {saved.length > 0 && (
+            <p>
+              {saved.length} saved {saved.length === 1 ? "shirt" : "shirts"}
             </p>
-            <button
-              onClick={() => navigate("/dashboard")}
-              className="mt-8 inline-flex items-center justify-center gap-2 rounded-full bg-emerald-500 px-8 py-3 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400"
-            >
-              <ShoppingBag size={18} />
-              Browse shop
-            </button>
-          </div>
+          )}
+        </header>
+
+        {saved.length === 0 ? (
+          <EmptyRail
+            title="No favorites yet"
+            text="Tap the heart on any shirt and it will hang here until you want it."
+          />
         ) : (
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">
-            {favorites.map((item, index) => (
-              <div
-                key={item.id}
-                className="group relative overflow-hidden rounded-3xl border border-white/10 bg-slate-900/90 p-4 shadow-2xl shadow-black/20 transition duration-300 hover:-translate-y-1 hover:border-emerald-500/30 animate-fade-in-up"
-                style={{ animationDelay: `${index * 0.08}s` }}
-              >
-                <button
-                  onClick={() => removeFavorite(item.id)}
-                  className="absolute right-4 top-4 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full bg-slate-950/90 text-slate-300 transition hover:bg-emerald-500 hover:text-white"
-                  aria-label="Remove favorite"
-                >
-                  <X size={18} />
-                </button>
-
-                <div className="rounded-3xl bg-[#959384] p-4">
-                  <img
-                    src={`/${item.image}`}
-                    alt={item.name}
-                    className="h-56 w-full object-contain rounded-3xl"
-                  />
-                </div>
-
-                <div className="mt-5 space-y-3">
-                  <div className="space-y-1">
-                    <h2 className="text-lg font-semibold text-white">
-                      {item.name}
-                    </h2>
-                    <p className="text-caption text-slate-400 line-clamp-2">
-                      {item.description}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-3">
-                    <p className="rounded-full bg-emerald-500/10 px-3 py-2 text-sm font-semibold text-emerald-300">
-                      GH₵ {item.price.toFixed(2)}
-                    </p>
-                    <button
-                      onClick={() => navigate("/dashboard/cart")}
-                      className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400"
-                    >
-                      <ArrowRight size={16} />
-                      Add to Cart
-                    </button>
-                  </div>
-                </div>
-              </div>
+          <ul className="shelf-grid">
+            {saved.map((product) => (
+              <FavoriteCard key={product.id} product={product} />
             ))}
-          </div>
+          </ul>
         )}
       </div>
     </section>

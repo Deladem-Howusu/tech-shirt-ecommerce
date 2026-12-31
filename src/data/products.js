@@ -1,8 +1,10 @@
+import { departmentProducts } from "./departments";
+
 export const products = [
   {
     id: 1,
     image: "1st-rule-of-programming-navy-blue-t-shirts.jpg",
-    name: "Navy Blue T-Shirt",
+    name: "Programming Classic",
     description: "First rule of programming. If it works don't touch it.",
     price: 25.99,
     colors: ["White", "Black", "Navy"],
@@ -11,8 +13,8 @@ export const products = [
   {
     id: 2,
     image: "There-is-no-place-like-127-0-0-1-Home-t-shirt-black-1.jpg",
-    name: "Navy Blue T-Shirt",
-    description: "First rule of programming. If it works don't touch it.",
+    name: "Developer Home",
+    description: "There is no place like 127.0.0.1",
     price: 19.99,
     colors: ["White", "Black", "Navy"],
     sizes: ["XS", "S", "M", "L", "XL"],
@@ -20,8 +22,8 @@ export const products = [
   {
     id: 3,
     image: "React-Js-Javascript-t-shirts-navy-blue.jpg",
-    name: "Navy Blue T-Shirt",
-    description: "First rule of programming. If it works don't touch it.",
+    name: "React Developer",
+    description: "Built with React, powered by passion.",
     price: 22.5,
     colors: ["White", "Black", "Navy"],
     sizes: ["XS", "S", "M", "L", "XL"],
@@ -29,8 +31,8 @@ export const products = [
   {
     id: 4,
     image: "Android-Developer-pocket-t-shirt-white.jpg",
-    name: "Navy Blue T-Shirt",
-    description: "First rule of programming. If it works don't touch it.",
+    name: "Android Dev",
+    description: "Android development never looked this good.",
     price: 18.75,
     colors: ["White", "Black", "Navy"],
     sizes: ["XS", "S", "M", "L", "XL"],
@@ -38,8 +40,8 @@ export const products = [
   {
     id: 5,
     image: "typing-is-not-a-programming-black-t-shirt.jpg",
-    name: "Navy Blue T-Shirt",
-    description: "First rule of programming. If it works don't touch it.",
+    name: "Code Master",
+    description: "Programming is thinking, not typing.",
     price: 21.0,
     colors: ["White", "Black", "Navy"],
     sizes: ["XS", "S", "M", "L", "XL"],
@@ -47,8 +49,8 @@ export const products = [
   {
     id: 6,
     image: "Software-Engineer-t-shirt-navy-blue.jpg",
-    name: "Navy Blue T-Shirt",
-    description: "First rule of programming. If it works don't touch it.",
+    name: "Software Engineer",
+    description: "Engineering excellence in every stitch.",
     price: 24.0,
     colors: ["White", "Black", "Navy"],
     sizes: ["XS", "S", "M", "L", "XL"],
@@ -56,8 +58,8 @@ export const products = [
   {
     id: 7,
     image: "NodeJS-Javascript-t-shirt-navy-blue.jpg",
-    name: "Navy Blue T-Shirt",
-    description: "First rule of programming. If it works don't touch it.",
+    name: "Node.js Ninja",
+    description: "Server-side superhero.",
     price: 23.5,
     colors: ["White", "Black", "Navy"],
     sizes: ["XS", "S", "M", "L", "XL"],
@@ -65,8 +67,8 @@ export const products = [
   {
     id: 8,
     image: "It-Work-On-My-Machine-golden-yellow-t-shirts.jpg",
-    name: "Navy Blue T-Shirt",
-    description: "First rule of programming. If it works don't touch it.",
+    name: "Dev Classic",
+    description: "It works on my machine!",
     price: 20.5,
     colors: ["White", "Black", "Navy"],
     sizes: ["XS", "S", "M", "L", "XL"],
@@ -368,7 +370,17 @@ export const products = [
     colors: ["White", "Black", "Navy"],
     sizes: ["XS", "S", "M", "L", "XL"],
   },
+  ...departmentProducts,
 ];
+
+// The older products don't list the color of the shirt in their photo.
+export function picturedColor(product) {
+  if (product.department) return product.colors[0];
+  if (/navy/.test(product.image)) return "Navy";
+  if (/black/.test(product.image)) return "Black";
+  if (/yellow/.test(product.image)) return "Golden Yellow";
+  return "White";
+}
 
 // data/products.js
 
